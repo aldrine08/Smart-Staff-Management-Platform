@@ -633,28 +633,43 @@
 
 
                             {{-- UNIT AND DEPARTMENT --}}
-                            <div class="space-y-2 mb-4">
+                            {{-- STAFF DETAILS --}}
+<div class="space-y-3 mb-4">
 
-                                <div class="flex justify-between text-sm gap-3">
-                                    <span class="text-gray-500">Unit</span>
+    {{-- UNIT --}}
+    <div class="flex justify-between text-sm gap-3">
+        <span class="text-gray-500">Unit</span>
 
-                                    <span class="font-medium text-gray-800 text-right">
-                                        {{ optional(optional($offDayRequest->user)->unit)->name ?? 'N/A' }}
-                                    </span>
-                                </div>
+        <span class="font-medium text-gray-800 text-right">
+            {{ optional(optional($offDayRequest->user)->unit)->name ?? 'N/A' }}
+        </span>
+    </div>
 
-                                <div class="flex justify-between text-sm gap-3">
-                                    <span class="text-gray-500">Department</span>
+    {{-- DEPARTMENT --}}
+    <div class="flex justify-between text-sm gap-3">
+        <span class="text-gray-500">Department</span>
 
-                                    <span class="font-medium text-gray-800 text-right">
-                                        {{ optional(optional($offDayRequest->user)->department)->name ?? 'N/A' }}
-                                    </span>
-                                </div>
+        <span class="font-medium text-gray-800 text-right">
+            {{ optional(optional($offDayRequest->user)->department)->name ?? 'N/A' }}
+        </span>
+    </div>
 
-                            </div>
+    {{-- LEAVE TYPE --}}
+    <div class="flex justify-between items-center gap-3
+                rounded-xl bg-purple-50 border border-purple-100 p-3">
 
+        <span class="text-sm font-semibold text-purple-700">
+            Leave Type
+        </span>
 
-                            <div class="border-t border-gray-100 my-4"></div>
+        <span class="inline-flex rounded-full bg-purple-100
+                     px-3 py-1 text-xs font-bold text-purple-800">
+            {{ $offDayRequest->leave_type_label }}
+        </span>
+
+    </div>
+
+</div>
 
 
                             {{-- APPLICATION DATE --}}

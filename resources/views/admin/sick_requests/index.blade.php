@@ -12,8 +12,25 @@
 
             <h3 class="font-bold">{{ $request->user->name }}</h3>
 
-            <p><strong>Start:</strong> {{ $request->start_date }}</p>
-            <p><strong>End:</strong> {{ $request->end_date }}</p>
+            <p>
+    <strong>Start Date:</strong>
+    {{ \Carbon\Carbon::parse($request->start_date)->format('d M Y') }}
+</p>
+
+<p>
+    <strong>End Date:</strong>
+    {{ $request->end_date
+        ? \Carbon\Carbon::parse($request->end_date)->format('d M Y')
+        : 'Not provided' }}
+</p>
+
+<p>
+    <strong>Reporting Date:</strong>
+    {{ $request->reporting_date
+        ? \Carbon\Carbon::parse($request->reporting_date)->format('d M Y')
+        : 'Not recorded' }}
+</p>
+
             <p><strong>Reason:</strong> {{ $request->reason }}</p>
 
             <p class="mt-2">

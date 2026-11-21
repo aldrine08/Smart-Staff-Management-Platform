@@ -11,12 +11,17 @@ class SickRequestController extends Controller
 {
 
 
-    // STAFF: Submit request
-    public function store(Request $request)
+// STAFF: Submit sick request
+public function store(Request $request)
 {
     $request->validate([
         'start_date' => 'required|date',
         'end_date' => 'required|date',
+        'reporting_date' => [
+            'required',
+            'date_format:Y-m-d',
+            'after:end_date',
+        ],
         'reason' => 'required|string',
         'sick_note' => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048',
     ]);
@@ -31,6 +36,7 @@ class SickRequestController extends Controller
         'user_id' => auth()->id(),
         'start_date' => $request->start_date,
         'end_date' => $request->end_date,
+        'reporting_date' => $request->reporting_date,
         'reason' => $request->reason,
         'status' => 'pending',
         'sick_note' => $filePath,

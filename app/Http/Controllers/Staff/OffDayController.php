@@ -39,7 +39,12 @@ class OffDayController extends Controller
     
 public function store(Request $request)
 {
-    $validated = $request->validate([
+    $validated = $request->validateWithBag('offday', [
+        'leave_type' => [
+    'required',
+    'in:annual_leave,compassionate_leave,unpaid_leave,study_leave,maternity_leave,paternity_leave,emergency_leave,graduation_leave,holiday_compensation',],
+
+
         'start_date' => [
             'required',
             'date_format:Y-m-d',
@@ -82,10 +87,10 @@ public function store(Request $request)
     $days = (int) $start->diffInDays($end) + 1;
 
     if ($days > config('offdays.maximum_request_days', 366)) {
-        throw ValidationException::withMessages([
-            'end_date' => 'The requested duration is too long.',
-        ]);
-    }
+    throw ValidationException::withMessages([
+        'end_date' => 'The requested duration is too long.',
+    ])->errorBag('offday');
+}
 
     $user = $request->user();
 
@@ -97,31 +102,44 @@ public function store(Request $request)
 
     $department = $user->department;
 
-    if (
-        !$department ||
-        !$user->unit ||
-        (int) $department->admin_id !== (int) $user->unit->admin_id ||
-        !$department->offDaySetting?->is_enabled
-    ) {
-        throw ValidationException::withMessages([
-            'start_date' =>
-                'Off-day requests are not enabled for your department.',
-        ]);
-    }
+if (
+    !$department ||
+    !$user->unit ||
+    (int) $department->admin_id !== (int) $user->unit->admin_id
+) {
+    throw ValidationException::withMessages([
+        'start_date' =>
+            'Your department or unit assignment is invalid. Please contact your administrator.',
+    ])->errorBag('offday');
+}
+
+// Annual Leave must follow the existing ledger policy.
+if (
+    $validated['leave_type'] === 'annual_leave' &&
+    (
+        !$department->offDaySetting?->is_enabled ||
+        !config('offdays.go_live_at')
+    )
+) {
+    throw ValidationException::withMessages([
+        'leave_type' =>
+            'Annual Leave applications are unavailable until the annual leave ledger is activated for your department.',
+    ])->errorBag('offday');
+}
 
     // Preserve the employment start-date validation.
 
     if (
-        !$user->start_date ||
-        $start->lessThan(
-            CarbonImmutable::parse($user->start_date)->startOfDay()
-        )
-    ) {
-        throw ValidationException::withMessages([
-            'start_date' =>
-                'Off-day dates cannot precede your employment start date.',
-        ]);
-    }
+    !$user->start_date ||
+    $start->lessThan(
+        CarbonImmutable::parse($user->start_date)->startOfDay()
+    )
+) {
+    throw ValidationException::withMessages([
+        'start_date' =>
+            'Off-day dates cannot precede your employment start date.',
+    ])->errorBag('offday');
+}
 
     DB::transaction(function () use (
         $user,
@@ -146,14 +164,15 @@ public function store(Request $request)
             ->exists();
 
         if ($overlap) {
-            throw ValidationException::withMessages([
-                'start_date' =>
-                    'You already have a pending or approved request overlapping these dates.',
-            ]);
-        }
+    throw ValidationException::withMessages([
+        'start_date' =>
+            'You already have a pending or approved request overlapping these dates.',
+    ])->errorBag('offday');
+}
 
         OffDayRequest::create([
             'user_id' => $user->id,
+            'leave_type' => $validated['leave_type'],
             'start_date' => $start->toDateString(),
             'end_date' => $end->toDateString(),
             'reporting_date' => $reportingDate->toDateString(),
@@ -203,6 +222,11 @@ public function update(Request $request, $id)
     }
 
     $validated = $request->validate([
+        'leave_type' => [
+    'sometimes',
+    'required',
+    'in:annual_leave,compassionate_leave,unpaid_leave,study_leave,maternity_leave,paternity_leave,emergency_leave,graduation_leave,holiday_compensation',],
+
         'start_date' => [
             'required',
             'date_format:Y-m-d',

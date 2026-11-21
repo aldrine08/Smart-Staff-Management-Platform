@@ -13,6 +13,7 @@ class SickRequest extends Model
     'user_id',
     'start_date',
     'end_date',
+    'reporting_date',
     'reason',
     'type', // ✅ MUST BE HERE
     'status',

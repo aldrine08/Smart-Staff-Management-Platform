@@ -550,7 +550,13 @@
 <section
     class="bg-white rounded-3xl shadow-xl
            border border-gray-100 overflow-hidden"
-    x-data="{ openOffDay: @js($errors->has('start_date') || $errors->has('end_date') || $errors->has('reporting_date') || $errors->has('reason')) }"
+    x-data="{ openOffDay: @js(
+    $errors->offday->has('leave_type') ||
+    $errors->offday->has('start_date') ||
+    $errors->offday->has('end_date') ||
+    $errors->offday->has('reporting_date') ||
+    $errors->offday->has('reason')
+) }"
 >
 
     {{-- HEADER --}}
@@ -855,33 +861,39 @@
         </div>
 
         {{-- APPLICATION ERRORS --}}
-        @if(
-            $errors->has('start_date') ||
-            $errors->has('end_date') ||
-            $errors->has('reason')
-        )
-            <div class="rounded-xl bg-red-50
-                        border border-red-200
-                        p-4 text-sm text-red-800"
-                 role="alert">
+        {{-- OFF-DAY APPLICATION ERRORS --}}
+@if($errors->offday->any())
 
-                <p class="font-bold mb-2">
-                    Please correct your off-day application.
-                </p>
+    <div class="rounded-xl bg-red-50
+                border border-red-200
+                p-4 text-sm text-red-800"
+         role="alert">
 
-                <ul class="list-disc pl-5 space-y-1">
-                    @foreach(
-                        ['start_date', 'end_date', 'reporting_date', 'reason']
-                        as $field
-                    )
-                        @foreach($errors->get($field) as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    @endforeach
-                </ul>
+        <p class="font-bold mb-2">
+            Please correct your leave application.
+        </p>
 
-            </div>
-        @endif
+        <ul class="list-disc pl-5 space-y-1">
+
+            @foreach([
+                'leave_type',
+                'start_date',
+                'end_date',
+                'reporting_date',
+                'reason'
+            ] as $field)
+
+                @foreach($errors->offday->get($field) as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+
+            @endforeach
+
+        </ul>
+
+    </div>
+
+@endif
 
         {{-- ACTIONS --}}
         <div class="flex flex-col sm:flex-row gap-3">
@@ -969,6 +981,79 @@
                       class="space-y-4 mt-5">
 
                     @csrf
+
+                    {{-- LEAVE TYPE --}}
+<div>
+    <label for="offday_leave_type"
+           class="block text-sm font-semibold text-gray-800 mb-1">
+        Leave Type
+    </label>
+
+    <select
+        id="offday_leave_type"
+        name="leave_type"
+        required
+        class="w-full rounded-xl border border-gray-300
+               focus:border-purple-500 focus:ring-purple-500"
+    >
+        <option value="">Select Leave Type</option>
+
+        <option value="annual_leave"
+            {{ old('leave_type') === 'annual_leave' ? 'selected' : '' }}>
+            Annual Leave
+        </option>
+
+        
+
+        <option value="compassionate_leave"
+            {{ old('leave_type') === 'compassionate_leave' ? 'selected' : '' }}>
+            Compassionate Leave
+        </option>
+
+        <option value="unpaid_leave"
+            {{ old('leave_type') === 'unpaid_leave' ? 'selected' : '' }}>
+            Unpaid Leave
+        </option>
+
+        <option value="study_leave"
+            {{ old('leave_type') === 'study_leave' ? 'selected' : '' }}>
+            Study Leave
+        </option>
+
+        <option value="maternity_leave"
+            {{ old('leave_type') === 'maternity_leave' ? 'selected' : '' }}>
+            Maternity Leave
+        </option>
+
+        <option value="paternity_leave"
+            {{ old('leave_type') === 'paternity_leave' ? 'selected' : '' }}>
+            Paternity Leave
+        </option>
+
+        <option value="emergency_leave"
+            {{ old('leave_type') === 'emergency_leave' ? 'selected' : '' }}>
+            Emergency Leave
+        </option>
+
+        <option value="graduation_leave"
+            {{ old('leave_type') === 'graduation_leave' ? 'selected' : '' }}>
+            Graduation Leave
+        </option>
+
+        <option value="holiday_compensation"
+            {{ old('leave_type') === 'holiday_compensation' ? 'selected' : '' }}>
+            Holiday Compensation
+        </option>
+    </select>
+
+    @error('leave_type')
+        <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+    @enderror
+
+    <p class="text-xs text-gray-500 mt-1">
+        Select the category of leave you are applying for.
+    </p>
+</div>
 
                     <div>
                         <label for="offday_start"
@@ -1132,7 +1217,16 @@
 
 
            <!-- Sick Request Button / Modal -->
-<div x-data="{ openSick: false }" class="mt-4">
+<div
+    x-data="{ openSick: @js(
+        $errors->has('start_date') ||
+        $errors->has('end_date') ||
+        $errors->has('reporting_date') ||
+        $errors->has('reason') ||
+        $errors->has('sick_note')
+    ) }"
+    class="mt-4"
+>
 
     <!-- Trigger Button -->
     <button
@@ -1181,6 +1275,27 @@
                         required
                     >
                 </div>
+
+                <!-- Reporting Date -->
+<div class="mb-4">
+    <label for="sick_reporting_date" class="block mb-1 font-medium">
+        Reporting Date (Return to Work)
+    </label>
+
+    <input
+        type="date"
+        id="sick_reporting_date"
+        name="reporting_date"
+        value="{{ old('reporting_date') }}"
+        min="{{ old('end_date') }}"
+        class="w-full border border-gray-300 px-3 py-2 rounded"
+        required
+    >
+
+    <small class="text-gray-500 text-xs">
+        Select the date you expect to return to work after your sick leave.
+    </small>
+</div>
 
                 <!-- Reason -->
                 <div class="mb-4">
